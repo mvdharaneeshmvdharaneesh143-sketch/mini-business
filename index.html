@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini BUSINESSMAN — Multiplayer (Light Mode)</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="game.js" defer></script>
+  <script src="sync.js" defer></script>
+</head>
+<body>
+  <!-- TOP HEADER BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-crown">👑</span>
+      <h1 class="brand-title">Mini BUSINESSMAN — Multiplayer (Light Mode)</h1>
+    </div>
+
+    <div class="status-pills">
+      <span class="pill pill-room" id="roomBadge">🏠 ROOM: LOCAL</span>
+      <span class="pill pill-turn" id="turnBadge">👥 4 Players • Active Turn: Player 1</span>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn-chip" id="btnMute" title="Toggle Sound">🔊 Audio</button>
+      <button class="btn-chip" id="btnRules">📖 Rules Guide</button>
+      <button class="btn-chip btn-chip-danger" id="btnLobby">🚪 Lobby / Quit</button>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN LAYOUT -->
+  <main class="workspace">
+    <!-- LEFT SIDEBAR: PLAYERS -->
+    <aside class="sidebar sidebar-left">
+      <div class="panel-card">
+        <div class="panel-heading">PLAYERS</div>
+        <div id="playersList" class="players-list"></div>
+      </div>
+    </aside>
+
+    <!-- CENTER: BOARD -->
+    <section class="board-stage">
+      <div class="board" id="board">
+        <!-- Populated dynamically by game.js -->
+        <div class="board-center">
+          <div class="card-deck deck-chance" id="deckChance">
+            <span>CHANCE</span>
+          </div>
+
+          <div class="center-logo">
+            <div class="logo-top">
+              <span class="logo-mini">Mini</span>
+              <span class="logo-crown">👑</span>
+            </div>
+            <div class="logo-main">BUSINESSMAN</div>
+            <div class="dice-tray" id="diceTray">
+              <div class="die" id="die1">4</div>
+              <div class="die" id="die2">3</div>
+            </div>
+          </div>
+
+          <div class="card-deck deck-chest" id="deckChest">
+            <span>COMMUNITY<br />CHEST</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR: SELECTED DEED, ACTIONS, LOG -->
+    <aside class="sidebar sidebar-right">
+      <!-- Title Deed Inspector -->
+      <div class="panel-card deed-card" id="deedPanel">
+        <div class="deed-header" id="deedTitle">MUMBAI • Rs. 8500</div>
+        <div class="deed-body" id="deedBody">
+          <div class="deed-row"><span>Base Rent</span><span>Rs. 850</span></div>
+          <div class="deed-row"><span>With 1 House</span><span>Rs. 1,700</span></div>
+          <div class="deed-row"><span>With 2 Houses</span><span>Rs. 2,550</span></div>
+          <div class="deed-row"><span>With 3 Houses</span><span>Rs. 3,400</span></div>
+          <div class="deed-row"><span>With Hotel</span><span>Rs. 5,100</span></div>
+          <div class="deed-divider"></div>
+          <div class="deed-row deed-total"><span>Owner</span><span id="deedOwner">Bank (Available)</span></div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="panel-card actions-card">
+        <button class="action-btn btn-roll" id="btnRoll">🎲 ROLL DICE</button>
+        <button class="action-btn btn-buy" id="btnBuy" disabled>🏷️ BUY PROPERTY</button>
+        <button class="action-btn btn-build" id="btnBuild">🏠 BUILD HOUSE</button>
+        <button class="action-btn btn-mortgage" id="btnMortgage">📜 MORTGAGE</button>
+        <button class="action-btn btn-trade" id="btnTrade">⇄ TRADE</button>
+        <button class="action-btn btn-end" id="btnEndTurn" disabled>⏱️ END TURN</button>
+      </div>
+
+      <!-- Activity Log -->
+      <div class="panel-card log-card">
+        <div class="panel-heading">GAME LOG</div>
+        <div id="gameLog" class="game-log"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- LOBBY MODAL -->
+  <div class="modal-backdrop" id="lobbyModal">
+    <div class="modal-box">
+      <div class="modal-title">👑 Mini BUSINESSMAN — Light Mode</div>
+      <p class="modal-sub">Classic Indian tabletop edition • Pass & Play or Online Room Codes (PeerJS)</p>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Mode</span>
+          <select id="lobbyMode">
+            <option value="local">Pass & Play (Same Device)</option>
+            <option value="host">Host Online Room (Create Code)</option>
+            <option value="join">Join Online Room (Enter Code)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Starting Capital</span>
+          <select id="startCapital">
+            <option value="30000">Rs. 30,000</option>
+            <option value="50000">Rs. 50,000</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Number of Players (Local)</span>
+          <select id="playerCount">
+            <option value="2">2 Players</option>
+            <option value="3">3 Players</option>
+            <option value="4" selected>4 Players</option>
+            <option value="5">5 Players</option>
+            <option value="6">6 Players</option>
+            <option value="7">7 Players</option>
+          </select>
+        </label>
+
+        <label class="field" id="roomCodeField" style="display:none;">
+          <span>Room Code (to Join)</span>
+          <input type="text" id="joinRoomInput" placeholder="e.g. B47X" maxlength="8" />
+        </label>
+      </div>
+
+      <div class="field" style="margin-top:10px;">
+        <span>Your Name (or Player Names comma-separated for local)</span>
+        <input type="text" id="playerNamesInput" value="Mumbai Boss, Delhi Trader, Calcutta Tycoon, Goa Cruiser" />
+      </div>
+
+      <div id="hostCodeDisplay" class="host-code-box" style="display:none;"></div>
+
+      <div class="modal-actions">
+        <button class="action-btn btn-roll" id="btnStartGame">🚀 START GAME</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RULES MODAL -->
+  <div class="modal-backdrop" id="rulesModal" style="display:none;">
+    <div class="modal-box modal-wide">
+      <div class="modal-title">📖 Official Mini BUSINESSMAN Rules</div>
+      <div class="rules-text">
+        <ul>
+          <li><strong>START:</strong> Collect <strong>Rs. 1,500</strong> every time you pass START.</li>
+          <li><strong>Doubles:</strong> Roll again when both dice match. Three consecutive doubles sends you straight to <strong>JAIL</strong>.</li>
+          <li><strong>Income Tax:</strong> Pay Rs. 50 per owned site (max Rs. 500).</li>
+          <li><strong>Wealth Tax:</strong> Pay Rs. 50 per house & Rs. 100 per hotel (max Rs. 500).</li>
+          <li><strong>Club:</strong> Pay Rs. 100 to each player. <strong>Rest House:</strong> Collect Rs. 100 from each player.</li>
+          <li><strong>Jail:</strong> Exit by rolling doubles (3 tries), paying Rs. 500 fine, or completing 3 turns.</li>
+          <li><strong>Chance & Community Chest:</strong> Odd dice sums trigger reward tables; even dice sums trigger penalty/event tables.</li>
+          <li><strong>Houses & Hotels:</strong> Build evenly across a complete color group (up to 3 houses per site, then upgrade to a hotel).</li>
+        </ul>
+      </div>
+      <div class="modal-actions">
+        <button class="action-btn btn-build" id="btnCloseRules">Close</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
